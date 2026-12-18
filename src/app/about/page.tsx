@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 
 export const metadata: Metadata = {
   title: "About",
@@ -22,8 +23,15 @@ export default function AboutPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
         {/* Photo */}
         <div className="lg:col-span-5">
-          <div className="aspect-[3/4] bg-paper-warm sticky top-24">
-            {/* Afiq's photo goes here */}
+          <div className="aspect-[3/4] bg-paper-warm sticky top-24 overflow-hidden">
+            <Image
+              src="/images/profile.jpg"
+              alt="Afiq Sam — Wedding Photographer"
+              width={1009}
+              height={1475}
+              className="w-full h-full object-cover object-top"
+              priority
+            />
           </div>
         </div>
 
