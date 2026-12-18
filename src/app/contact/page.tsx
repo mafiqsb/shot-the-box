@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ContactForm from "@/components/ContactForm";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -57,86 +58,7 @@ export default function ContactPage() {
 
         {/* Right: form */}
         <div className="lg:col-span-7">
-          <form className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">
-                  Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  className="w-full bg-transparent border-b border-line px-0 py-3 text-ink placeholder:text-ink-faint focus:border-clay focus:outline-none transition-colors"
-                  placeholder="Your name"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">
-                  Phone *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  className="w-full bg-transparent border-b border-line px-0 py-3 text-ink placeholder:text-ink-faint focus:border-clay focus:outline-none transition-colors"
-                  placeholder="+60"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">
-                  Wedding Date
-                </label>
-                <input
-                  type="date"
-                  className="w-full bg-transparent border-b border-line px-0 py-3 text-ink focus:border-clay focus:outline-none transition-colors"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">
-                  Location
-                </label>
-                <input
-                  type="text"
-                  className="w-full bg-transparent border-b border-line px-0 py-3 text-ink placeholder:text-ink-faint focus:border-clay focus:outline-none transition-colors"
-                  placeholder="City / Venue"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">
-                Service
-              </label>
-              <select className="w-full bg-transparent border-b border-line px-0 py-3 text-ink focus:border-clay focus:outline-none transition-colors">
-                <option value="" className="bg-paper">Select</option>
-                <option value="wedding" className="bg-paper">Wedding Photography</option>
-                <option value="video" className="bg-paper">Wedding Videography</option>
-                <option value="both" className="bg-paper">Photo + Video</option>
-                <option value="engagement" className="bg-paper">Engagement</option>
-                <option value="other" className="bg-paper">Other</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">
-                Tell me about your day
-              </label>
-              <textarea
-                rows={5}
-                className="w-full bg-transparent border-b border-line px-0 py-3 text-ink placeholder:text-ink-faint focus:border-clay focus:outline-none transition-colors resize-none"
-                placeholder="Venue, guest count, anything special..."
-              />
-            </div>
-
-            <button
-              type="button"
-              className="mt-4 px-10 py-4 bg-ink text-paper text-[11px] tracking-[0.2em] uppercase hover:bg-clay transition-all duration-300"
-            >
-              Send via WhatsApp →
-            </button>
-          </form>
+          <ContactForm />
         </div>
       </div>
     </div>
