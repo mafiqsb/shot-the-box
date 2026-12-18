@@ -10,6 +10,8 @@ export const metadata: Metadata = {
 };
 
 
+export const instant = false;
+
 export default async function Home() {
   const featured = await getFeaturedAlbums();
 

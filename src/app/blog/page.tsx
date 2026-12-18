@@ -8,6 +8,8 @@ export const metadata: Metadata = {
 };
 
 
+export const instant = false;
+
 export default async function BlogPage() {
   const posts = await getPosts();
 

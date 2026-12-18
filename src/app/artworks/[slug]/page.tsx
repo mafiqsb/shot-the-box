@@ -24,6 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+export const instant = false;
+
 export default async function AlbumPage({ params }: Props) {
   const { slug } = await params;
   const album = await getAlbumBySlug(slug);
