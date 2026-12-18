@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 function LoginForm() {
@@ -10,9 +10,17 @@ function LoginForm() {
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resendIn, setResendIn] = useState(60);
+  const [resendMsg, setResendMsg] = useState("");
   const router = useRouter();
   const searchParams = useSearchParams();
   const from = searchParams.get("from") || "/admin";
+
+  useEffect(() => {
+    if (step !== "otp" || resendIn <= 0) return;
+    const t = setInterval(() => setResendIn((s) => s - 1), 1000);
+    return () => clearInterval(t);
+  }, [step, resendIn]);
 
   const handlePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +35,8 @@ function LoginForm() {
       if (res.ok) {
         setStep("otp");
         setOtp("");
+        setResendIn(60);
+        setResendMsg("");
       } else {
         setError("Invalid email or password");
       }
@@ -34,6 +44,23 @@ function LoginForm() {
       setError("Something went wrong");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (resendIn > 0) return;
+    setResendMsg("");
+    try {
+      const res = await fetch("/api/auth/otp/resend", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        setResendIn(60);
+        setResendMsg("New code sent.");
+      } else {
+        setResendMsg(data.error || "Could not resend.");
+      }
+    } catch {
+      setResendMsg("Could not resend.");
     }
   };
 
@@ -151,6 +178,19 @@ function LoginForm() {
             >
               {loading ? "Verifying..." : "Verify & Sign In"}
             </button>
+
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resendIn > 0}
+              className="w-full text-[11px] tracking-[0.15em] uppercase text-ink-soft hover:text-ink transition-colors disabled:opacity-50"
+            >
+              {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
+            </button>
+
+            {resendMsg && (
+              <p className="text-ink-soft text-xs text-center">{resendMsg}</p>
+            )}
 
             <button
               type="button"

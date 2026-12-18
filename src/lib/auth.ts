@@ -46,6 +46,7 @@ type OtpPayload = {
   email: string;
   code: string;
   exp: number;
+  sentAt: number;
 };
 
 export function createOtp(email: string): { code: string; token: string } {
@@ -54,6 +55,7 @@ export function createOtp(email: string): { code: string; token: string } {
     email: email.toLowerCase(),
     code,
     exp: Date.now() + 10 * 60 * 1000,
+    sentAt: Date.now(),
   };
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = createHmac("sha256", SECRET).update(data).digest("base64url");
@@ -76,5 +78,59 @@ export function verifyOtp(token: string | undefined, code: string): boolean {
     return timingSafeEqual(Buffer.from(payload.code), Buffer.from(code.trim()));
   } catch {
     return false;
+  }
+}
+
+export function verifyOtpToken(token: string | undefined): boolean {
+  if (!token) return false;
+  const [data, sig] = token.split(".");
+  if (!data || !sig) return false;
+  const expected = createHmac("sha256", SECRET).update(data).digest("base64url");
+  try {
+    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
+  } catch {
+    return false;
+  }
+  try {
+    const payload = JSON.parse(Buffer.from(data, "base64url").toString()) as OtpPayload;
+    return payload.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+export function getOtpEmail(token: string | undefined): string | null {
+  if (!token) return null;
+  const [data, sig] = token.split(".");
+  if (!data || !sig) return null;
+  const expected = createHmac("sha256", SECRET).update(data).digest("base64url");
+  try {
+    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  } catch {
+    return null;
+  }
+  try {
+    const payload = JSON.parse(Buffer.from(data, "base64url").toString()) as OtpPayload;
+    return payload.exp > Date.now() ? payload.email : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getOtpSentAt(token: string | undefined): number | null {
+  if (!token) return null;
+  const [data, sig] = token.split(".");
+  if (!data || !sig) return null;
+  const expected = createHmac("sha256", SECRET).update(data).digest("base64url");
+  try {
+    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  } catch {
+    return null;
+  }
+  try {
+    const payload = JSON.parse(Buffer.from(data, "base64url").toString()) as OtpPayload;
+    return payload.exp > Date.now() ? (payload.sentAt ?? 0) : null;
+  } catch {
+    return null;
   }
 }
