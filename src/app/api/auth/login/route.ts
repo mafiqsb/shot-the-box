@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { verifyPassword, createSessionToken } from "@/lib/auth";
+import { verifyPassword, verifyEmail, createSessionToken } from "@/lib/auth";
 
 export async function POST(request: Request) {
-  const { password } = await request.json();
+  const { email, password } = await request.json();
 
-  if (!password || !verifyPassword(password)) {
-    return NextResponse.json({ error: "Invalid password" }, { status: 401 });
+  if (!email || !password || !verifyEmail(email) || !verifyPassword(password)) {
+    return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
   const token = createSessionToken();

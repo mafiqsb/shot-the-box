@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import SiteChrome from "@/components/SiteChrome";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -33,7 +32,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Shot The Box — Wedding Photographer",
     description:
-      "Wedding photography & videography by Afiq Sam. Based in Cyberjaya, covering all of Malaysia.",
+      "Shot The Box — wedding photography & videography by Afiq Sam. Based in Cyberjaya, covering all of Malaysia.",
     type: "website",
     locale: "en_MY",
     siteName: "Shot The Box",
@@ -49,9 +48,7 @@ export default function RootLayout({
       className={`${cormorant.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   );
