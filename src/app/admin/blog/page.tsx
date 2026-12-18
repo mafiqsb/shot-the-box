@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import DeleteButton from "@/components/admin/DeleteButton";
+import { isAdmin } from "@/lib/admin-guard";
 
 export const instant = false;
 
 export default async function AdminBlogPage() {
+  if (!(await isAdmin())) return null;
   const { data: posts } = await supabase
     .from("stb_posts")
     .select("*")

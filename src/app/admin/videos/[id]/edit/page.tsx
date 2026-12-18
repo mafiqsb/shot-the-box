@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import VideoForm from "@/components/admin/VideoForm";
+import { isAdmin } from "@/lib/admin-guard";
 
 export const instant = false;
 
@@ -9,6 +10,7 @@ export default async function EditVideoPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  if (!(await isAdmin())) return null;
   const { id } = await params;
   const { data: video } = await supabase
     .from("stb_videos")

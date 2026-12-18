@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { isAdmin } from "@/lib/admin-guard";
 
 export const instant = false;
 
 export default async function AdminDashboard() {
+  if (!(await isAdmin())) return null;
   // Fetch counts
   const [albums, videos, posts, inquiries, newInquiries] = await Promise.all([
     supabase.from("stb_albums").select("id", { count: "exact", head: true }),

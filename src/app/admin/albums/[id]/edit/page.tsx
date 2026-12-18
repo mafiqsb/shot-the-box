@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import AlbumForm from "@/components/admin/AlbumForm";
+import { isAdmin } from "@/lib/admin-guard";
 
 export const instant = false;
 
@@ -9,6 +10,7 @@ export default async function EditAlbumPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  if (!(await isAdmin())) return null;
   const { id } = await params;
   const { data: album } = await supabase
     .from("stb_albums")

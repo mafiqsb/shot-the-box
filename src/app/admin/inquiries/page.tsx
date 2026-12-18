@@ -1,9 +1,11 @@
 import { supabase } from "@/lib/supabase";
 import InquiryStatus from "@/components/admin/InquiryStatus";
+import { isAdmin } from "@/lib/admin-guard";
 
 export const instant = false;
 
 export default async function AdminInquiriesPage() {
+  if (!(await isAdmin())) return null;
   const { data: inquiries } = await supabase
     .from("stb_inquiries")
     .select("*")
