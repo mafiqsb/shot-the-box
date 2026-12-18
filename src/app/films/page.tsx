@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getVideos } from "@/lib/supabase";
+import FilmPlayer from "@/components/FilmPlayer";
 
 export const metadata: Metadata = {
   title: "Films",
@@ -36,39 +37,19 @@ export default async function FilmsPage() {
         </div>
       ) : (
         <div className="space-y-6 lg:space-y-8">
-          {videos.map((video, i) => {
-            const isWide = i === 0;
-            return (
-              <div key={video.id} className="group cursor-pointer">
-                <div className={`relative ${isWide ? "aspect-video" : "aspect-video"} bg-moody overflow-hidden`}>
-                  {video.thumbnail_url && (
-                    <img
-                      src={video.thumbnail_url}
-                      alt={video.title}
-                      className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
-                    />
-                  )}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-16 h-16 rounded-full border border-paper/20 flex items-center justify-center group-hover:border-clay-soft group-hover:scale-110 transition-all duration-300">
-                      <svg className="w-6 h-6 text-paper ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </div>
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-moody/60 via-transparent to-transparent" />
-                  <div className="absolute bottom-0 left-0 p-6 lg:p-8">
-                    <p className="text-[10px] tracking-[0.2em] uppercase text-clay-soft mb-2">
-                      Wedding Film{video.duration ? ` · ${video.duration}` : ""}
-                    </p>
-                    <p className="font-serif text-2xl text-paper">{video.title}</p>
-                    {video.location && (
-                      <p className="text-paper/60 text-sm mt-1">{video.location}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {videos.map((video) => (
+            <FilmPlayer
+              key={video.id}
+              film={{
+                id: video.id,
+                title: video.title,
+                video_url: video.video_url,
+                thumbnail_url: video.thumbnail_url,
+                location: video.location,
+                duration: video.duration,
+              }}
+            />
+          ))}
         </div>
       )}
 

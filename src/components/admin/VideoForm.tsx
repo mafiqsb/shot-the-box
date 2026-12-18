@@ -19,9 +19,44 @@ const EMPTY: Video = {
   title: "", slug: "", descriptions: "", video_url: "", thumbnail_url: "", location: "", duration: "", featured: false,
 };
 
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
+
+async function uploadViaSignedUrl(file: File): Promise<string> {
+  const signRes = await fetch("/api/upload/sign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: file.name, contentType: file.type }),
+  });
+  const sign = await signRes.json();
+  if (!signRes.ok) throw new Error(sign.error || "Failed to sign upload");
+
+  const putRes = await fetch(sign.signedUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!putRes.ok) {
+    const text = await putRes.text();
+    throw new Error(text || `Upload failed (${putRes.status})`);
+  }
+  return sign.publicUrl;
+}
+
+async function uploadViaApi(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch("/api/upload", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!data.url) throw new Error(data.error || "Upload failed");
+  return data.url;
+}
+
 export default function VideoForm({ initial }: { initial?: Video }) {
   const [form, setForm] = useState<Video>(initial || EMPTY);
+  const [mode, setMode] = useState<"url" | "file">(initial?.video_url?.match(/\.(mp4|webm|mov|m4v)(\?|$)/i) ? "file" : "url");
   const [uploading, setUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
@@ -32,12 +67,39 @@ export default function VideoForm({ initial }: { initial?: Video }) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const fd = new FormData();
-    fd.append("file", file);
+    setError("");
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (data.url) update("thumbnail_url", data.url);
+      const url = await uploadViaApi(file);
+      update("thumbnail_url", url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Thumbnail upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!VIDEO_TYPES.includes(file.type)) {
+      setError("Only MP4, WebM, or MOV files are allowed");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setError("Video must be 50MB or smaller. Use a URL (Vimeo/YouTube) for larger files.");
+      e.target.value = "";
+      return;
+    }
+    setUploading(true);
+    setUploadPct(0);
+    setError("");
+    try {
+      const url = await uploadViaSignedUrl(file);
+      update("video_url", url);
+      setUploadPct(100);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Video upload failed");
     } finally {
       setUploading(false);
     }
@@ -68,6 +130,8 @@ export default function VideoForm({ initial }: { initial?: Video }) {
     }
   };
 
+  const hasUploadedFile = mode === "file" && form.video_url.match(/\.(mp4|webm|mov|m4v)(\?|$)/i);
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
       {error && <p className="text-clay text-sm">{error}</p>}
@@ -86,9 +150,46 @@ export default function VideoForm({ initial }: { initial?: Video }) {
       </div>
 
       <div>
-        <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">Video URL *</label>
-        <input type="url" required value={form.video_url} onChange={(e) => update("video_url", e.target.value)}
-          className="w-full bg-transparent border-b border-line px-0 py-2.5 text-ink focus:border-clay focus:outline-none" placeholder="https://vimeo.com/... or youtube" />
+        <label className="block text-[11px] tracking-[0.15em] uppercase text-ink-soft mb-2">Video *</label>
+        <div className="flex gap-0 border-b border-line mb-3">
+          <button type="button" onClick={() => setMode("url")}
+            className={`px-4 py-2 text-[11px] tracking-[0.15em] uppercase transition-all ${mode === "url" ? "text-ink border-b-2 border-clay -mb-px" : "text-ink-soft hover:text-ink"}`}>
+            Paste URL
+          </button>
+          <button type="button" onClick={() => setMode("file")}
+            className={`px-4 py-2 text-[11px] tracking-[0.15em] uppercase transition-all ${mode === "file" ? "text-ink border-b-2 border-clay -mb-px" : "text-ink-soft hover:text-ink"}`}>
+            Upload File
+          </button>
+        </div>
+
+        {mode === "url" ? (
+          <input type="url" required={!hasUploadedFile} value={form.video_url.startsWith("blob:") ? "" : form.video_url}
+            onChange={(e) => update("video_url", e.target.value)}
+            className="w-full bg-transparent border-b border-line px-0 py-2.5 text-ink focus:border-clay focus:outline-none"
+            placeholder="https://vimeo.com/... or youtube" />
+        ) : (
+          <div>
+            {hasUploadedFile ? (
+              <div className="flex items-center gap-3 py-2">
+                <span className="text-sm text-ink truncate flex-1">{form.video_url.split("/").pop()}</span>
+                <button type="button" onClick={() => { update("video_url", ""); setUploadPct(0); }}
+                  className="text-[11px] tracking-wider uppercase text-clay hover:text-ink">Remove</button>
+              </div>
+            ) : (
+              <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleVideoFile} disabled={uploading}
+                className="text-sm text-ink-soft file:mr-4 file:py-2 file:px-4 file:border file:border-line file:text-[11px] file:uppercase file:tracking-wider file:bg-transparent file:text-ink hover:file:bg-paper-dim file:cursor-pointer w-full" />
+            )}
+            {uploading && (
+              <div className="mt-3">
+                <div className="h-0.5 bg-line w-full">
+                  <div className="h-0.5 bg-clay transition-all duration-300" style={{ width: `${uploadPct || 30}%` }} />
+                </div>
+                <p className="text-clay text-xs mt-2">Uploading video...</p>
+              </div>
+            )}
+            <p className="text-ink-faint text-xs mt-2">MP4 / WebM / MOV · max 50MB. For larger files use Vimeo/YouTube URL.</p>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
