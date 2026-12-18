@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { verifyPassword, verifyEmail, createSessionToken } from "@/lib/auth";
+import { verifyPassword, verifyEmail, createOtp } from "@/lib/auth";
+import { sendOtpEmail } from "@/lib/mailer";
 
 export async function POST(request: Request) {
   const { email, password } = await request.json();
@@ -8,13 +9,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
-  const token = createSessionToken();
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set("stb_admin", token, {
+  // Password correct → send OTP, do NOT set session yet
+  const { code, token } = createOtp(email);
+  await sendOtpEmail(email.toLowerCase(), code);
+
+  const res = NextResponse.json({ ok: true, requiresOtp: true });
+  res.cookies.set("stb_otp", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 7 * 24 * 60 * 60,
+    maxAge: 10 * 60,
     path: "/",
   });
   return res;
