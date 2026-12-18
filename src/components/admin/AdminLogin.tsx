@@ -3,6 +3,14 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+async function sha256hex(msg: string): Promise<string> {
+  const data = new TextEncoder().encode(msg);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function LoginForm() {
   const [step, setStep] = useState<"password" | "otp">("password");
   const [email, setEmail] = useState("afiqsam71@gmail.com");
@@ -27,10 +35,11 @@ function LoginForm() {
     setLoading(true);
     setError("");
     try {
+      const passwordHash = await sha256hex(password);
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password: passwordHash }),
       });
       if (res.ok) {
         setStep("otp");
